@@ -181,16 +181,25 @@ function interpreta(pessoasTxt, gastosTxt) {
   return { pessoas, avisos };
 }
 
-// Divide o total proporcional ao peso, em centavos. Os centavos que sobram do
-// arredondamento vão para as maiores frações (empate: quem pagou menos).
+// Divide o total proporcional ao peso, em centavos. Todo mundo arredonda para
+// cima (assim quem tem o mesmo peso paga o mesmo, e peso 2 paga o dobro), e os
+// centavos a mais saem da parte de quem pagou mais.
 function divide(pessoas) {
   const total = pessoas.reduce((s, p) => s + p.pago, 0);
   const W = pessoas.reduce((s, p) => s + p.peso, 0);
-  const cota = pessoas.map(p => Math.floor(total * p.peso / W));
-  let sobra = total - cota.reduce((a, b) => a + b, 0);
-  const resto = pessoas.map(p => (total * p.peso) % W);
-  const ordem = pessoas.map((p, i) => i).sort((a, b) => resto[b] - resto[a] || pessoas[a].pago - pessoas[b].pago);
-  for (const i of ordem) { if (sobra === 0) break; cota[i]++; sobra--; }
+  const cota = pessoas.map(p => Math.ceil(total * p.peso / W));
+  let excesso = cota.reduce((a, b) => a + b, 0) - total;
+  // Grupos por valor pago, do maior para o menor; dentro do grupo, um centavo de cada vez.
+  const valores = [...new Set(pessoas.map(p => p.pago))].sort((a, b) => b - a);
+  for (const v of valores) {
+    const grupo = pessoas.map((p, i) => i).filter(i => pessoas[i].pago === v);
+    let mexeu = true;
+    while (excesso > 0 && mexeu) {
+      mexeu = false;
+      for (const i of grupo) if (excesso > 0 && cota[i] > 0) { cota[i]--; excesso--; mexeu = true; }
+    }
+    if (excesso === 0) break;
+  }
   pessoas.forEach((p, i) => { p.cota = cota[i]; p.saldo = p.pago - cota[i]; });
   return total;
 }
@@ -279,10 +288,13 @@ function textoCompartilhar() {
     const lista = pessoas.filter(p => p.peso !== 100).map(p => `${p.nome} ${fmtPeso(p.peso)}`).join(', ');
     linhas = [`Racha a conta: ${brl(total)} entre ${pessoas.length} pessoas, dividido por peso (${lista}; os demais 1).`];
   } else {
-    const cotas = pessoas.map(p => p.cota);
-    const min = Math.min(...cotas), max = Math.max(...cotas);
-    const cada = min === max ? brl(min) : `${brl(min)} a ${brl(max)}`;
-    linhas = [`Racha a conta: ${brl(total)} entre ${pessoas.length} pessoas, ${cada} para cada.`];
+    // O valor mais comum é "o de cada um"; quem ficou diferente pelo arredondamento aparece à parte.
+    const freq = new Map();
+    for (const p of pessoas) freq.set(p.cota, (freq.get(p.cota) ?? 0) + 1);
+    const comum = [...freq].sort((a, b) => b[1] - a[1] || b[0] - a[0])[0][0];
+    const dif = pessoas.filter(p => p.cota !== comum).map(p => `${p.nome} ${brl(p.cota)}`);
+    const nota = dif.length ? ` Por causa do arredondamento: ${dif.join(', ')}.` : '';
+    linhas = [`Racha a conta: ${brl(total)} entre ${pessoas.length} pessoas, ${brl(comum)} para cada.${nota}`];
   }
   if (t.length === 0) linhas.push('Ninguém deve nada.');
   for (const x of t) linhas.push(`${x.de} paga ${brl(x.v)} para ${x.para}`);
