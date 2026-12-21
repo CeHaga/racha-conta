@@ -17,10 +17,13 @@
   h2 { font-size:1.2rem; margin:0 0 .5rem; }
   .hint { color:var(--muted); margin:0 0 1rem; }
   label { font-weight:600; display:block; margin-bottom:.35rem; }
-  textarea { width:100%; min-height:8rem; font:inherit; font-size:1rem; padding:.6rem .7rem; border:1px solid var(--muted); border-radius:6px; background:transparent; color:inherit; resize:vertical; }
-  textarea::placeholder { color:var(--muted); }
+  .campo { margin-bottom:1.1rem; }
+  .ajuda { color:var(--muted); margin:-.2rem 0 .4rem; font-size:.95rem; }
+  input[type=text], textarea { width:100%; font:inherit; font-size:1rem; padding:.6rem .7rem; border:1px solid var(--muted); border-radius:6px; background:transparent; color:inherit; }
+  textarea { min-height:7rem; font:inherit; font-size:1rem; padding:.6rem .7rem; border:1px solid var(--muted); border-radius:6px; background:transparent; color:inherit; resize:vertical; }
+  input::placeholder, textarea::placeholder { color:var(--muted); }
   :focus-visible { outline:3px solid var(--accent); outline-offset:2px; }
-  button, summary { cursor:pointer; }
+  button { cursor:pointer; }
   button:disabled { cursor:not-allowed; }
   [hidden] { display:none !important; }
   .acoes { display:flex; flex-wrap:wrap; gap:.5rem; margin-top:.75rem; }
@@ -34,6 +37,7 @@
   #resultado { margin-top:1.75rem; }
   .vazio { color:var(--muted); }
   .erro { color:var(--erro); font-weight:600; }
+  .atencao { margin:0 0 .75rem; }
   ol.transf { list-style:none; padding:0; margin:0 0 .5rem; font-size:1.15rem; }
   ol.transf li { padding:.45rem 0; border-bottom:1px solid var(--line); }
   ol.transf li:last-child { border-bottom:0; }
@@ -44,9 +48,6 @@
   caption { text-align:left; color:var(--muted); padding-bottom:.25rem; }
   th, td { text-align:left; padding:.4rem .4rem; border-bottom:1px solid var(--line); }
   td.n, th.n { text-align:right; font-variant-numeric:tabular-nums; }
-  details { margin-top:1.75rem; }
-  details ul { padding-left:1.2rem; }
-  code { font-size:.95em; background:color-mix(in srgb, var(--fg) 8%, transparent); padding:0 .25em; border-radius:3px; }
   footer { margin-top:2.5rem; padding-bottom:2rem; color:var(--muted); font-size:.9rem; }
   footer a { color:inherit; }
   .sr { position:absolute; width:1px; height:1px; overflow:hidden; clip:rect(0 0 0 0); white-space:nowrap; }
@@ -56,18 +57,25 @@
 <body>
 <header>
   <h1>Racha a conta</h1>
-  <p class="hint">Escreva quem pagou quanto e quantas pessoas são. A página diz quem paga quem, com o menor número de transferências.</p>
+  <p class="hint">Diga quem está na conta e quem pagou quanto. A página mostra quem paga quem, com o menor número de transferências.</p>
 </header>
 
 <main>
-  <label for="txt">Gastos</label>
-  <textarea id="txt" spellcheck="false" autocomplete="off"
-    placeholder="Ana pagou 120, Bia 45,50, somos 5"></textarea>
+  <div class="campo">
+    <label for="pessoas">Pessoas</label>
+    <p class="ajuda" id="ajuda-pessoas">Nomes separados por vírgula, ou só quantas são.</p>
+    <input id="pessoas" type="text" autocomplete="off" spellcheck="false" placeholder="Ana, Bernardo, Caio, Daniel" aria-describedby="ajuda-pessoas">
+  </div>
+  <div class="campo">
+    <label for="gastos">Quem pagou</label>
+    <p class="ajuda" id="ajuda-gastos">Um por linha: nome e valor. Pode descrever o gasto depois do valor.</p>
+    <textarea id="gastos" spellcheck="false" autocomplete="off" placeholder="Ana 20&#10;Caio 30 no mercado" aria-describedby="ajuda-gastos"></textarea>
+  </div>
   <button id="exemplo" type="button" class="link-texto">Usar um exemplo</button>
 
   <section id="resultado" aria-live="polite" aria-labelledby="res-titulo">
     <h2 id="res-titulo">Resultado</h2>
-    <div id="res-corpo"><p class="vazio">Escreva os gastos acima e o resultado aparece aqui.</p></div>
+    <div id="res-corpo"></div>
     <div class="acoes" id="acoes" hidden>
       <button id="compartilhar" type="button" class="primario">Compartilhar resultado</button>
       <button id="copiar-link" type="button" class="secundario">Copiar link</button>
@@ -76,21 +84,10 @@
     <div id="res-detalhe"></div>
   </section>
 
-  <details>
-    <summary>O que dá para escrever</summary>
-    <ul>
-      <li><code>Ana pagou 120</code>, <code>Ana 120</code>, <code>Ana: 120</code> ou <code>Ana gastou 120</code>. Se a mesma pessoa aparecer de novo, os valores somam.</li>
-      <li><code>somos 5</code> ou <code>5 pessoas</code>: quem não foi citado entra como Pessoa 3, Pessoa 4 e assim por diante.</li>
-      <li>Para dar nome a todos, uma linha só com os nomes: <code>Ana, Bia, Caio, Duda e Edu</code> (ou <code>pessoas: Ana, Bia, ...</code>)</li>
-      <li>Pode descrever o gasto depois do valor: <code>Ana pagou 120 no mercado</code></li>
-      <li>Valores como <code>45,50</code>, <code>1.200</code> ou <code>R$ 30</code>.</li>
-    </ul>
-    <p>A conta é dividida igualmente entre todos. O link de compartilhar leva o texto junto, então quem abrir vê o mesmo resultado e pode editar.</p>
-  </details>
 </main>
 
 <footer>
-  <p>Tudo é calculado no seu navegador; o texto não é enviado para servidor nenhum. <a href="https://github.com/CeHaga/racha-conta">Código no GitHub</a></p>
+  <p>Tudo é calculado no seu navegador; nada é enviado para servidor nenhum. <a href="https://github.com/CeHaga/racha-conta">Código no GitHub</a></p>
 </footer>
 
 <script>
@@ -112,43 +109,42 @@ function limpaNome(n) {
   return n.replace(/^(e|and)\s+/i, '').replace(/\s+/g, ' ').trim();
 }
 
-function interpreta(texto) {
+const separaNomes = t => t.split(/,|;|\n|\s+e\s+/i).map(x => x.replace(/\s+/g, ' ').trim()).filter(Boolean);
+
+function lePessoas(txt) {
+  txt = txt.trim().replace(/^pessoas\s*[:=]\s*/i, '').replace(/\.$/, '');
+  if (!txt) return { nomes: [], qtd: null };
+  const num = txt.match(/^(?:somos\s+)?(\d+)(?:\s*pessoas)?$/i);
+  if (num) return { nomes: [], qtd: parseInt(num[1], 10) };
+  return { nomes: separaNomes(txt), qtd: null };
+}
+
+function leGastos(txt) {
   const pagos = new Map();
-  const add = (nome, cents) => {
-    const k = nome.toLowerCase();
-    if (!pagos.has(k)) pagos.set(k, { nome, cents: 0 });
-    pagos.get(k).cents += cents;
-  };
-
-  let nomesLista = null;
-  const mLista = texto.match(/pessoas\s*[:=]\s*([^\n;]+)/i);
-  if (mLista) {
-    nomesLista = mLista[1].split(/,|\s+e\s+/i).map(s => s.trim()).filter(Boolean);
-    texto = texto.replace(mLista[0], '\n');
-  } else {
-    // Uma linha só com nomes ("Ana, Bernardo, Caio e Daniel") também é a lista de pessoas.
-    const soNomes = new RegExp(`^[${LETRAS} ]+((,|\\s+e\\s+)[${LETRAS} ]+)+[.]?$`, 'i');
-    const linha = texto.split('\n').map(l => l.trim()).find(l => soNomes.test(l));
-    if (linha) {
-      nomesLista = linha.replace(/\.$/, '').split(/,|\s+e\s+/i).map(s => s.trim()).filter(Boolean);
-      texto = texto.replace(linha, '\n');
-    }
-  }
-
-  let qtd = null;
-  const mQtd = texto.match(/(?:\btem\s+|\bsão\s+|\bsomos\s+)?(\d+)\s*pessoas\b/i) || texto.match(/\bsomos\s+(\d+)/i);
-  if (mQtd) { qtd = parseInt(mQtd[1], 10); texto = texto.replace(mQtd[0], '\n'); }
-
+  const naoEntendi = [];
   const re = new RegExp(`([${LETRAS}][${LETRAS} ]*?)\\s*(?:\\b(?:pagou|gastou|deu)\\b|:|=)?\\s*(?:R\\$\\s*)?(\\d[\\d.]*(?:,\\d+)?)`, 'gi');
-  let m;
-  while ((m = re.exec(texto)) !== null) {
-    const nome = limpaNome(m[1]);
-    const cents = parseValor(m[2]);
-    if (!nome || Number.isNaN(cents)) continue;
-    add(nome, cents);
+  for (const linha of txt.split('\n').map(l => l.trim()).filter(Boolean)) {
+    let achou = false, m;
+    re.lastIndex = 0;
+    while ((m = re.exec(linha)) !== null) {
+      const nome = limpaNome(m[1]);
+      const cents = parseValor(m[2]);
+      if (!nome || Number.isNaN(cents)) continue;
+      const k = nome.toLowerCase();
+      if (!pagos.has(k)) pagos.set(k, { nome, cents: 0 });
+      pagos.get(k).cents += cents;
+      achou = true;
+    }
+    if (!achou) naoEntendi.push(linha);
   }
+  return { pagos, naoEntendi };
+}
 
-  if (pagos.size === 0) throw new Error('Não achei nenhum pagamento. Escreva algo como "Ana pagou 120".');
+function interpreta(pessoasTxt, gastosTxt) {
+  const { nomes, qtd } = lePessoas(pessoasTxt);
+  const { pagos, naoEntendi } = leGastos(gastosTxt);
+  const avisos = naoEntendi.map(l => `não entendi a linha "${l}". Escreva nome e valor, como "Ana 20".`);
+  if (pagos.size === 0) throw new Error('Em "Quem pagou", escreva nome e valor, como "Ana 20".');
 
   const pessoas = [];
   const vistos = new Set();
@@ -156,18 +152,22 @@ function interpreta(texto) {
     const k = nome.toLowerCase();
     if (vistos.has(k)) return;
     vistos.add(k);
-    pessoas.push({ nome: pagos.get(k)?.nome ?? nome, pago: pagos.get(k)?.cents ?? 0 });
+    pessoas.push({ nome, pago: pagos.get(k)?.cents ?? 0 });
   };
-  if (nomesLista) nomesLista.forEach(poe);
-  for (const p of pagos.values()) poe(p.nome);
+  nomes.forEach(poe);
+  const fora = [...pagos.values()].filter(p => !vistos.has(p.nome.toLowerCase())).map(p => p.nome);
+  if (nomes.length && fora.length) {
+    avisos.push(`${fora.join(', ')} não ${fora.length === 1 ? 'estava' : 'estavam'} em "Pessoas", mas ${fora.length === 1 ? 'entrou' : 'entraram'} na conta. Confira se não é erro de digitação.`);
+  }
+  fora.forEach(poe);
 
   if (qtd !== null) {
-    if (qtd < pessoas.length) throw new Error(`Você disse ${qtd} pessoas, mas citou ${pessoas.length} nomes.`);
+    if (qtd < pessoas.length) throw new Error(`Em "Pessoas" você pôs ${qtd}, mas ${pessoas.length} pessoas pagaram algo.`);
     let i = pessoas.length + 1;
     while (pessoas.length < qtd) { poe(`Pessoa ${i}`); i++; }
   }
-  if (pessoas.length < 2) throw new Error('Falta dizer quantas pessoas são, por exemplo "somos 5".');
-  return pessoas;
+  if (pessoas.length < 2) throw new Error('Em "Pessoas", diga quem está na conta ou só quantas pessoas são.');
+  return { pessoas, avisos };
 }
 
 function divide(pessoas) {
@@ -248,9 +248,13 @@ const $ = id => document.getElementById(id);
 let ultimo = null;
 
 function linkAtual() {
-  const t = $('txt').value.trim();
+  const ps = new URLSearchParams();
+  const p = $('pessoas').value.trim(), g = $('gastos').value.trim();
+  if (p) ps.set('p', p);
+  if (g) ps.set('g', g);
   const base = location.href.split('#')[0];
-  return t ? `${base}#t=${encodeURIComponent(t)}` : base;
+  const q = ps.toString();
+  return q ? `${base}#${q}` : base;
 }
 
 function textoCompartilhar() {
@@ -267,25 +271,25 @@ function textoCompartilhar() {
 
 function calcula() {
   const corpo = $('res-corpo');
-  const texto = $('txt').value;
+  const pTxt = $('pessoas').value, gTxt = $('gastos').value;
   $('aviso').textContent = '';
   history.replaceState(null, '', linkAtual());
-  $('exemplo').hidden = texto.trim() !== '';
+  $('exemplo').hidden = (pTxt + gTxt).trim() !== '';
 
   $('res-detalhe').innerHTML = '';
-  if (!texto.trim()) {
+  if (!gTxt.trim()) {
     ultimo = null;
     $('acoes').hidden = true;
-    corpo.innerHTML = '<p class="vazio">Escreva os gastos acima e o resultado aparece aqui.</p>';
+    corpo.innerHTML = `<p class="vazio">${pTxt.trim() ? 'Agora escreva quem pagou quanto.' : 'Preencha as pessoas e quem pagou, e o resultado aparece aqui.'}</p>`;
     return;
   }
   try {
-    const pessoas = interpreta(texto);
+    const { pessoas, avisos } = interpreta(pTxt, gTxt);
     const total = divide(pessoas);
     const t = transferencias(pessoas);
     ultimo = { pessoas, total, t };
 
-    let html = '';
+    let html = avisos.map(a => `<p class="atencao"><strong>Atenção:</strong> ${esc(a)}</p>`).join('');
     if (t.length === 0) {
       html += '<p><strong>Ninguém deve nada.</strong></p>';
     } else {
@@ -336,18 +340,20 @@ $('copiar-link').addEventListener('click', async () => {
 });
 
 $('exemplo').addEventListener('click', () => {
-  $('txt').value = 'Ana pagou 120 no mercado\nBia 45,50 de bebida\nsomos 5';
+  $('pessoas').value = 'Ana, Bernardo, Caio, Daniel';
+  $('gastos').value = 'Ana 20 no mercado\nCaio 30,50 de bebida';
   calcula();
-  $('txt').focus();
+  $('gastos').focus();
 });
 
 let timer;
-$('txt').addEventListener('input', () => { clearTimeout(timer); timer = setTimeout(calcula, 150); });
+for (const id of ['pessoas', 'gastos']) $(id).addEventListener('input', () => { clearTimeout(timer); timer = setTimeout(calcula, 150); });
 
 function carregaDoLink() {
-  const m = location.hash.match(/^#t=(.*)$/s);
-  if (m) {
-    try { $('txt').value = decodeURIComponent(m[1]); } catch { $('txt').value = ''; }
+  if (location.hash.length > 1) {
+    const ps = new URLSearchParams(location.hash.slice(1));
+    $('pessoas').value = ps.get('p') ?? '';
+    $('gastos').value = ps.get('g') ?? '';
   }
   calcula();
 }
