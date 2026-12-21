@@ -50,6 +50,8 @@
   td.n, th.n { text-align:right; font-variant-numeric:tabular-nums; }
   footer { margin-top:2.5rem; padding-bottom:2rem; color:var(--muted); font-size:.9rem; }
   footer a { color:inherit; }
+  code { font-size:.95em; background:color-mix(in srgb, var(--fg) 8%, transparent); padding:0 .2em; border-radius:3px; }
+  .peso { color:var(--muted); white-space:nowrap; }
   .sr { position:absolute; width:1px; height:1px; overflow:hidden; clip:rect(0 0 0 0); white-space:nowrap; }
   @media (prefers-reduced-motion: reduce) { button:active { transform:none; } }
 </style>
@@ -63,7 +65,7 @@
 <main>
   <div class="campo">
     <label for="pessoas">Pessoas</label>
-    <p class="ajuda" id="ajuda-pessoas">Nomes separados por vírgula, ou só quantas são.</p>
+    <p class="ajuda" id="ajuda-pessoas">Nomes separados por vírgula, ou só quantas são. Para alguém pagar em dobro, ponha um peso depois do nome: <code>Ana 2</code>.</p>
     <input id="pessoas" type="text" autocomplete="off" spellcheck="false" placeholder="Ana, Bernardo, Caio, Daniel" aria-describedby="ajuda-pessoas">
   </div>
   <div class="campo">
@@ -109,14 +111,22 @@ function limpaNome(n) {
   return n.replace(/^(e|and)\s+/i, '').replace(/\s+/g, ' ').trim();
 }
 
-const separaNomes = t => t.split(/,|;|\n|\s+e\s+/i).map(x => x.replace(/\s+/g, ' ').trim()).filter(Boolean);
+// Vírgula entre dígitos é decimal ("Ana 1,5"), não separador.
+const separaNomes = t => t.split(/,(?!\d)|;|\n|\s+e\s+/i).map(x => x.replace(/\s+/g, ' ').trim()).filter(Boolean);
+
+// "Ana 2", "Ana x2", "Ana (1,5)": peso depois do nome. Sem número, peso 1.
+function lePeso(item) {
+  const m = item.match(/^(.*?)\s*\(?\s*[x×]?\s*(\d+(?:[.,]\d+)?)\s*[x×]?\s*\)?$/i);
+  if (!m || !m[1].trim()) return { nome: item, peso: 100 };
+  return { nome: m[1].trim(), peso: Math.round(Number(m[2].replace(',', '.')) * 100) };
+}
 
 function lePessoas(txt) {
   txt = txt.trim().replace(/^pessoas\s*[:=]\s*/i, '').replace(/\.$/, '');
   if (!txt) return { nomes: [], qtd: null };
   const num = txt.match(/^(?:somos\s+)?(\d+)(?:\s*pessoas)?$/i);
   if (num) return { nomes: [], qtd: parseInt(num[1], 10) };
-  return { nomes: separaNomes(txt), qtd: null };
+  return { nomes: separaNomes(txt).map(lePeso), qtd: null };
 }
 
 function leGastos(txt) {
@@ -148,18 +158,18 @@ function interpreta(pessoasTxt, gastosTxt) {
 
   const pessoas = [];
   const vistos = new Set();
-  const poe = (nome) => {
+  const poe = (nome, peso = 100) => {
     const k = nome.toLowerCase();
     if (vistos.has(k)) return;
     vistos.add(k);
-    pessoas.push({ nome, pago: pagos.get(k)?.cents ?? 0 });
+    pessoas.push({ nome, peso, pago: pagos.get(k)?.cents ?? 0 });
   };
-  nomes.forEach(poe);
+  nomes.forEach(x => poe(x.nome, x.peso));
   const fora = [...pagos.values()].filter(p => !vistos.has(p.nome.toLowerCase())).map(p => p.nome);
   if (nomes.length && fora.length) {
     avisos.push(`${fora.join(', ')} não ${fora.length === 1 ? 'estava' : 'estavam'} em "Pessoas", mas ${fora.length === 1 ? 'entrou' : 'entraram'} na conta. Confira se não é erro de digitação.`);
   }
-  fora.forEach(poe);
+  fora.forEach(n => poe(n));
 
   if (qtd !== null) {
     if (qtd < pessoas.length) throw new Error(`Em "Pessoas" você pôs ${qtd}, mas ${pessoas.length} pessoas pagaram algo.`);
@@ -167,17 +177,19 @@ function interpreta(pessoasTxt, gastosTxt) {
     while (pessoas.length < qtd) { poe(`Pessoa ${i}`); i++; }
   }
   if (pessoas.length < 2) throw new Error('Em "Pessoas", diga quem está na conta ou só quantas pessoas são.');
+  if (pessoas.every(p => p.peso === 0)) throw new Error('Todos estão com peso 0. Alguém precisa ter peso maior que zero.');
   return { pessoas, avisos };
 }
 
+// Divide o total proporcional ao peso, em centavos. Os centavos que sobram do
+// arredondamento vão para as maiores frações (empate: quem pagou menos).
 function divide(pessoas) {
   const total = pessoas.reduce((s, p) => s + p.pago, 0);
-  const n = pessoas.length;
-  const base = Math.floor(total / n);
-  let sobra = total - base * n;
-  // o centavo que sobra fica com quem pagou menos
-  const ordem = pessoas.map((p, i) => i).sort((a, b) => pessoas[a].pago - pessoas[b].pago);
-  const cota = new Array(n).fill(base);
+  const W = pessoas.reduce((s, p) => s + p.peso, 0);
+  const cota = pessoas.map(p => Math.floor(total * p.peso / W));
+  let sobra = total - cota.reduce((a, b) => a + b, 0);
+  const resto = pessoas.map(p => (total * p.peso) % W);
+  const ordem = pessoas.map((p, i) => i).sort((a, b) => resto[b] - resto[a] || pessoas[a].pago - pessoas[b].pago);
   for (const i of ordem) { if (sobra === 0) break; cota[i]++; sobra--; }
   pessoas.forEach((p, i) => { p.cota = cota[i]; p.saldo = p.pago - cota[i]; });
   return total;
@@ -257,12 +269,21 @@ function linkAtual() {
   return q ? `${base}#${q}` : base;
 }
 
+const temPesos = ps => ps.some(p => p.peso !== 100);
+const fmtPeso = p => (p / 100).toLocaleString('pt-BR');
+
 function textoCompartilhar() {
   const { pessoas, total, t } = ultimo;
-  const cotas = pessoas.map(p => p.cota);
-  const min = Math.min(...cotas), max = Math.max(...cotas);
-  const cada = min === max ? brl(min) : `${brl(min)} a ${brl(max)}`;
-  const linhas = [`Racha a conta: ${brl(total)} entre ${pessoas.length} pessoas, ${cada} para cada.`];
+  let linhas;
+  if (temPesos(pessoas)) {
+    const lista = pessoas.filter(p => p.peso !== 100).map(p => `${p.nome} ${fmtPeso(p.peso)}`).join(', ');
+    linhas = [`Racha a conta: ${brl(total)} entre ${pessoas.length} pessoas, dividido por peso (${lista}; os demais 1).`];
+  } else {
+    const cotas = pessoas.map(p => p.cota);
+    const min = Math.min(...cotas), max = Math.max(...cotas);
+    const cada = min === max ? brl(min) : `${brl(min)} a ${brl(max)}`;
+    linhas = [`Racha a conta: ${brl(total)} entre ${pessoas.length} pessoas, ${cada} para cada.`];
+  }
   if (t.length === 0) linhas.push('Ninguém deve nada.');
   for (const x of t) linhas.push(`${x.de} paga ${brl(x.v)} para ${x.para}`);
   linhas.push('', `Conferir: ${linkAtual()}`);
@@ -300,7 +321,8 @@ function calcula() {
     let det = '<table><caption>Total ' + brl(total) + ' entre ' + pessoas.length + ' pessoas</caption><thead><tr><th scope="col">Pessoa</th><th scope="col" class="n">Pagou</th><th scope="col" class="n">Parte</th><th scope="col" class="n">Saldo</th></tr></thead><tbody>';
     for (const p of pessoas) {
       const s = p.saldo > 0 ? `recebe ${brl(p.saldo)}` : p.saldo < 0 ? `paga ${brl(-p.saldo)}` : 'quite';
-      det += `<tr><td>${esc(p.nome)}</td><td class="n">${brl(p.pago)}</td><td class="n">${brl(p.cota)}</td><td class="n">${s}</td></tr>`;
+      const peso = temPesos(pessoas) ? ` <span class="peso">(peso ${fmtPeso(p.peso)})</span>` : '';
+      det += `<tr><td>${esc(p.nome)}${peso}</td><td class="n">${brl(p.pago)}</td><td class="n">${brl(p.cota)}</td><td class="n">${s}</td></tr>`;
     }
     det += '</tbody></table>';
     corpo.innerHTML = html;
