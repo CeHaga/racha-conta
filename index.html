@@ -5,53 +5,97 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Racha a conta</title>
 <style>
-  :root { color-scheme: light dark; --fg:#1b1b1b; --bg:#fafaf7; --muted:#5a5a55; --line:#d8d6cf; --accent:#1d5fa8; }
-  @media (prefers-color-scheme: dark) { :root { --fg:#ecebe6; --bg:#161615; --muted:#a8a69f; --line:#3a3936; --accent:#7fb0ea; } }
+  :root { color-scheme: light dark; --fg:#1b1b1b; --bg:#fafaf7; --muted:#55554f; --line:#cfccc3; --accent:#1d5fa8; --accent-hover:#174d89; --on-accent:#ffffff; --erro:#b3261e; }
+  @media (prefers-color-scheme: dark) {
+    :root { --fg:#ecebe6; --bg:#161615; --muted:#b0aea6; --line:#4a4945; --accent:#8bb8ee; --accent-hover:#a9cbf3; --on-accent:#111111; --erro:#f2b8b5; }
+  }
   * { box-sizing: border-box; }
-  body { margin:0; font:16px/1.5 system-ui, sans-serif; color:var(--fg); background:var(--bg); }
-  main { max-width:40rem; margin:0 auto; padding:1.25rem 1rem 3rem; }
-  h1 { font-size:1.4rem; margin:0 0 .25rem; }
-  p.hint { color:var(--muted); margin:0 0 1rem; font-size:.95rem; }
+  body { margin:0; font:16px/1.5 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; color:var(--fg); background:var(--bg); }
+  header, main, footer { max-width:40rem; margin:0 auto; padding:0 1rem; }
+  header { padding-top:1.5rem; }
+  h1 { font-size:1.5rem; margin:0 0 .25rem; }
+  h2 { font-size:1.2rem; margin:0 0 .5rem; }
+  .hint { color:var(--muted); margin:0 0 1rem; }
   label { font-weight:600; display:block; margin-bottom:.35rem; }
-  textarea { width:100%; min-height:9rem; font:inherit; padding:.6rem .7rem; border:1px solid var(--line); border-radius:6px; background:transparent; color:inherit; }
-  textarea:focus-visible, button:focus-visible { outline:2px solid var(--accent); outline-offset:2px; }
-  button { margin-top:.6rem; font:inherit; font-weight:600; padding:.6rem 1.1rem; min-height:44px; border:0; border-radius:6px; background:var(--accent); color:var(--bg); cursor:pointer; }
-  #out { margin-top:1.5rem; }
-  .erro { color:#b3261e; }
-  @media (prefers-color-scheme: dark) { .erro { color:#f2b8b5; } }
-  ol.transf { padding-left:1.3rem; font-size:1.1rem; }
-  ol.transf li { margin:.3rem 0; }
+  textarea { width:100%; min-height:8rem; font:inherit; font-size:1rem; padding:.6rem .7rem; border:1px solid var(--muted); border-radius:6px; background:transparent; color:inherit; resize:vertical; }
+  textarea::placeholder { color:var(--muted); }
+  :focus-visible { outline:3px solid var(--accent); outline-offset:2px; }
+  button, summary { cursor:pointer; }
+  button:disabled { cursor:not-allowed; }
+  [hidden] { display:none !important; }
+  .acoes { display:flex; flex-wrap:wrap; gap:.5rem; margin-top:.75rem; }
+  button { font:inherit; font-weight:600; min-height:44px; padding:.5rem 1rem; border-radius:6px; border:2px solid var(--accent); }
+  .primario { background:var(--accent); color:var(--on-accent); }
+  .primario:hover { background:var(--accent-hover); border-color:var(--accent-hover); }
+  .secundario { background:transparent; color:var(--accent); }
+  .secundario:hover { background:color-mix(in srgb, var(--accent) 12%, transparent); }
+  button:active { transform:translateY(1px); }
+  .link-texto { background:none; border:0; padding:0; min-height:44px; color:var(--accent); text-decoration:underline; font-weight:400; }
+  #resultado { margin-top:1.75rem; }
+  .vazio { color:var(--muted); }
+  .erro { color:var(--erro); font-weight:600; }
+  ol.transf { list-style:none; padding:0; margin:0 0 .5rem; font-size:1.15rem; }
+  ol.transf li { padding:.45rem 0; border-bottom:1px solid var(--line); }
+  ol.transf li:last-child { border-bottom:0; }
+  .valor { font-weight:700; font-variant-numeric:tabular-nums; white-space:nowrap; }
+  .seta { color:var(--muted); }
+  #aviso { min-height:1.5em; margin:.5rem 0 0; color:var(--muted); }
   table { border-collapse:collapse; width:100%; margin-top:.5rem; font-size:.95rem; }
-  th, td { text-align:left; padding:.35rem .4rem; border-bottom:1px solid var(--line); }
+  caption { text-align:left; color:var(--muted); padding-bottom:.25rem; }
+  th, td { text-align:left; padding:.4rem .4rem; border-bottom:1px solid var(--line); }
   td.n, th.n { text-align:right; font-variant-numeric:tabular-nums; }
-  details { margin-top:1.25rem; color:var(--muted); }
-  code { font-size:.9em; }
+  details { margin-top:1.75rem; }
+  details ul { padding-left:1.2rem; }
+  code { font-size:.95em; background:color-mix(in srgb, var(--fg) 8%, transparent); padding:0 .25em; border-radius:3px; }
+  footer { margin-top:2.5rem; padding-bottom:2rem; color:var(--muted); font-size:.9rem; }
+  footer a { color:inherit; }
+  .sr { position:absolute; width:1px; height:1px; overflow:hidden; clip:rect(0 0 0 0); white-space:nowrap; }
+  @media (prefers-reduced-motion: reduce) { button:active { transform:none; } }
 </style>
 </head>
 <body>
-<main>
+<header>
   <h1>Racha a conta</h1>
-  <p class="hint">Escreva quem pagou quanto e quantas pessoas são. Exemplo: <code>Ana pagou 120, Bia pagou 45,50, tem 5 pessoas</code></p>
+  <p class="hint">Escreva quem pagou quanto e quantas pessoas são. A página diz quem paga quem, com o menor número de transferências.</p>
+</header>
 
+<main>
   <label for="txt">Gastos</label>
-  <textarea id="txt" spellcheck="false">Ana pagou 120, Bia pagou 45,50, tem 5 pessoas</textarea>
-  <button id="calc" type="button">Calcular</button>
+  <textarea id="txt" spellcheck="false" autocomplete="off"
+    placeholder="Ana pagou 120, Bia 45,50, somos 5"></textarea>
+  <button id="exemplo" type="button" class="link-texto">Usar um exemplo</button>
 
-  <div id="out" aria-live="polite"></div>
+  <section id="resultado" aria-live="polite" aria-labelledby="res-titulo">
+    <h2 id="res-titulo">Resultado</h2>
+    <div id="res-corpo"><p class="vazio">Escreva os gastos acima e o resultado aparece aqui.</p></div>
+    <div class="acoes" id="acoes" hidden>
+      <button id="compartilhar" type="button" class="primario">Compartilhar resultado</button>
+      <button id="copiar-link" type="button" class="secundario">Copiar link</button>
+    </div>
+    <p id="aviso" role="status"></p>
+    <div id="res-detalhe"></div>
+  </section>
 
   <details>
     <summary>O que dá para escrever</summary>
     <ul>
-      <li><code>Ana pagou 120</code> (também vale <code>Ana: 120</code> ou <code>Ana = 120</code>). Se a mesma pessoa aparecer duas vezes, os valores somam.</li>
-      <li><code>tem 5 pessoas</code>: quem não foi citado conta como Pessoa 3, Pessoa 4…</li>
-      <li>Ou dê os nomes de todos: <code>pessoas: Ana, Bia, Caio, Duda, Edu</code></li>
-      <li>Valores como <code>45,50</code>, <code>1.200</code>, <code>R$ 30</code>.</li>
+      <li><code>Ana pagou 120</code>, <code>Ana 120</code>, <code>Ana: 120</code> ou <code>Ana gastou 120</code>. Se a mesma pessoa aparecer de novo, os valores somam.</li>
+      <li><code>somos 5</code> ou <code>5 pessoas</code>: quem não foi citado entra como Pessoa 3, Pessoa 4 e assim por diante.</li>
+      <li>Para dar nome a todos, uma linha só com os nomes: <code>Ana, Bia, Caio, Duda e Edu</code> (ou <code>pessoas: Ana, Bia, ...</code>)</li>
+      <li>Pode descrever o gasto depois do valor: <code>Ana pagou 120 no mercado</code></li>
+      <li>Valores como <code>45,50</code>, <code>1.200</code> ou <code>R$ 30</code>.</li>
     </ul>
-    <p>A divisão é igual entre todos. O resultado usa o menor número possível de transferências.</p>
+    <p>A conta é dividida igualmente entre todos. O link de compartilhar leva o texto junto, então quem abrir vê o mesmo resultado e pode editar.</p>
   </details>
 </main>
 
+<footer>
+  <p>Tudo é calculado no seu navegador; o texto não é enviado para servidor nenhum. <a href="https://github.com/CeHaga/racha-conta">Código no GitHub</a></p>
+</footer>
+
 <script>
+const LETRAS = 'A-Za-zÀ-ÖØ-öø-ÿ';
+
 function parseValor(s) {
   s = s.replace(/[R$\s]/g, '');
   if (s.includes(',')) s = s.replace(/\./g, '').replace(',', '.');
@@ -61,11 +105,15 @@ function parseValor(s) {
 }
 
 function limpaNome(n) {
-  return n.trim().replace(/^(e|and|o|a)\s+/i, '').trim();
+  n = n.trim();
+  // "120 no mercado e Bia 30": o nome é o que vem depois do último " e "
+  const partes = n.split(/\s+e\s+/i);
+  n = partes[partes.length - 1];
+  return n.replace(/^(e|and)\s+/i, '').replace(/\s+/g, ' ').trim();
 }
 
 function interpreta(texto) {
-  const pagos = new Map(); // chave minúscula -> {nome, cents}
+  const pagos = new Map();
   const add = (nome, cents) => {
     const k = nome.toLowerCase();
     if (!pagos.has(k)) pagos.set(k, { nome, cents: 0 });
@@ -75,19 +123,27 @@ function interpreta(texto) {
   let nomesLista = null;
   const mLista = texto.match(/pessoas\s*[:=]\s*([^\n;]+)/i);
   if (mLista) {
-    nomesLista = mLista[1].split(/,|\s+e\s+/).map(limpaNome).filter(Boolean);
+    nomesLista = mLista[1].split(/,|\s+e\s+/i).map(s => s.trim()).filter(Boolean);
     texto = texto.replace(mLista[0], '\n');
+  } else {
+    // Uma linha só com nomes ("Ana, Bernardo, Caio e Daniel") também é a lista de pessoas.
+    const soNomes = new RegExp(`^[${LETRAS} ]+((,|\\s+e\\s+)[${LETRAS} ]+)+[.]?$`, 'i');
+    const linha = texto.split('\n').map(l => l.trim()).find(l => soNomes.test(l));
+    if (linha) {
+      nomesLista = linha.replace(/\.$/, '').split(/,|\s+e\s+/i).map(s => s.trim()).filter(Boolean);
+      texto = texto.replace(linha, '\n');
+    }
   }
 
   let qtd = null;
-  const mQtd = texto.match(/(\d+)\s*pessoas/i);
+  const mQtd = texto.match(/(?:\btem\s+|\bsão\s+|\bsomos\s+)?(\d+)\s*pessoas\b/i) || texto.match(/\bsomos\s+(\d+)/i);
   if (mQtd) { qtd = parseInt(mQtd[1], 10); texto = texto.replace(mQtd[0], '\n'); }
 
-  const re = /([A-Za-zÀ-ÿ][A-Za-zÀ-ÿ0-9 ]*?)\s*(?:\bpagou\b|:|=)\s*(R\$\s*)?(\d[\d.]*(?:,\d+)?)/gi;
+  const re = new RegExp(`([${LETRAS}][${LETRAS} ]*?)\\s*(?:\\b(?:pagou|gastou|deu)\\b|:|=)?\\s*(?:R\\$\\s*)?(\\d[\\d.]*(?:,\\d+)?)`, 'gi');
   let m;
   while ((m = re.exec(texto)) !== null) {
     const nome = limpaNome(m[1]);
-    const cents = parseValor(m[3]);
+    const cents = parseValor(m[2]);
     if (!nome || Number.isNaN(cents)) continue;
     add(nome, cents);
   }
@@ -110,7 +166,7 @@ function interpreta(texto) {
     let i = pessoas.length + 1;
     while (pessoas.length < qtd) { poe(`Pessoa ${i}`); i++; }
   }
-  if (pessoas.length < 2) throw new Error('Precisa de pelo menos 2 pessoas. Diga quantas são, ex.: "tem 5 pessoas".');
+  if (pessoas.length < 2) throw new Error('Falta dizer quantas pessoas são, por exemplo "somos 5".');
   return pessoas;
 }
 
@@ -119,7 +175,7 @@ function divide(pessoas) {
   const n = pessoas.length;
   const base = Math.floor(total / n);
   let sobra = total - base * n;
-  // o centavo que sobra fica com quem pagou menos, para ninguém receber "centavo a mais"
+  // o centavo que sobra fica com quem pagou menos
   const ordem = pessoas.map((p, i) => i).sort((a, b) => pessoas[a].pago - pessoas[b].pago);
   const cota = new Array(n).fill(base);
   for (const i of ordem) { if (sobra === 0) break; cota[i]++; sobra--; }
@@ -148,7 +204,6 @@ function transferencias(pessoas) {
   const k = nz.length;
   const out = [];
   if (k === 0) return out;
-
   if (k > 20) { quitaGrupo(nz, nomes, out); return out; }
 
   const N = 1 << k;
@@ -156,29 +211,28 @@ function transferencias(pessoas) {
   const dp = new Int8Array(N);
   for (let mask = 1; mask < N; mask++) {
     const low = mask & -mask;
-    const b = 31 - Math.clz32(low);
-    soma[mask] = soma[mask ^ low] + nz[b].v;
+    soma[mask] = soma[mask ^ low] + nz[31 - Math.clz32(low)].v;
     let best = 0;
     for (let r = mask; r; r &= r - 1) {
-      const bit = r & -r;
-      if (dp[mask ^ bit] > best) best = dp[mask ^ bit];
+      const sub = mask ^ (r & -r);
+      if (dp[sub] > best) best = dp[sub];
     }
     dp[mask] = best + (soma[mask] === 0 ? 1 : 0);
   }
 
-  // Reconstrói a cadeia de máscaras; os trechos entre máscaras de soma zero são os grupos.
+  // Os trechos entre máscaras de soma zero na cadeia ótima são os grupos.
   let mask = N - 1, ultimoZero = N - 1;
   while (mask) {
-    let prox = -1;
     const alvo = dp[mask] - (soma[mask] === 0 ? 1 : 0);
+    let prox = 0;
     for (let r = mask; r; r &= r - 1) {
-      const bit = r & -r;
-      if (dp[mask ^ bit] === alvo) { prox = mask ^ bit; break; }
+      const sub = mask ^ (r & -r);
+      if (dp[sub] === alvo) { prox = sub; break; }
     }
     mask = prox;
     if (soma[mask] === 0) {
-      const grupo = [];
       const g = ultimoZero ^ mask;
+      const grupo = [];
       for (let b = 0; b < k; b++) if (g & (1 << b)) grupo.push(nz[b]);
       quitaGrupo(grupo, nomes, out);
       ultimoZero = mask;
@@ -190,38 +244,115 @@ function transferencias(pessoas) {
 const brl = c => (c / 100).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
 const esc = s => s.replace(/[&<>"]/g, ch => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[ch]));
 
+const $ = id => document.getElementById(id);
+let ultimo = null;
+
+function linkAtual() {
+  const t = $('txt').value.trim();
+  const base = location.href.split('#')[0];
+  return t ? `${base}#t=${encodeURIComponent(t)}` : base;
+}
+
+function textoCompartilhar() {
+  const { pessoas, total, t } = ultimo;
+  const cotas = pessoas.map(p => p.cota);
+  const min = Math.min(...cotas), max = Math.max(...cotas);
+  const cada = min === max ? brl(min) : `${brl(min)} a ${brl(max)}`;
+  const linhas = [`Racha a conta: ${brl(total)} entre ${pessoas.length} pessoas, ${cada} para cada.`];
+  if (t.length === 0) linhas.push('Ninguém deve nada.');
+  for (const x of t) linhas.push(`${x.de} paga ${brl(x.v)} para ${x.para}`);
+  linhas.push('', `Conferir: ${linkAtual()}`);
+  return linhas.join('\n');
+}
+
 function calcula() {
-  const out = document.getElementById('out');
+  const corpo = $('res-corpo');
+  const texto = $('txt').value;
+  $('aviso').textContent = '';
+  history.replaceState(null, '', linkAtual());
+  $('exemplo').hidden = texto.trim() !== '';
+
+  $('res-detalhe').innerHTML = '';
+  if (!texto.trim()) {
+    ultimo = null;
+    $('acoes').hidden = true;
+    corpo.innerHTML = '<p class="vazio">Escreva os gastos acima e o resultado aparece aqui.</p>';
+    return;
+  }
   try {
-    const pessoas = interpreta(document.getElementById('txt').value);
+    const pessoas = interpreta(texto);
     const total = divide(pessoas);
     const t = transferencias(pessoas);
+    ultimo = { pessoas, total, t };
+
     let html = '';
     if (t.length === 0) {
-      html += '<h2>Ninguém deve nada</h2>';
+      html += '<p><strong>Ninguém deve nada.</strong></p>';
     } else {
-      html += `<h2>${t.length} ${t.length === 1 ? 'transferência' : 'transferências'}</h2><ol class="transf">`;
-      for (const x of t) html += `<li><strong>${esc(x.de)}</strong> paga ${brl(x.v)} para <strong>${esc(x.para)}</strong></li>`;
+      html += `<p>${t.length} ${t.length === 1 ? 'transferência' : 'transferências'}:</p><ol class="transf">`;
+      for (const x of t) html += `<li><strong>${esc(x.de)}</strong> <span class="seta" aria-hidden="true">→</span><span class="sr"> paga </span> <span class="valor">${brl(x.v)}</span> <span class="seta" aria-hidden="true">→</span><span class="sr"> para </span> <strong>${esc(x.para)}</strong></li>`;
       html += '</ol>';
     }
-    html += `<p>Total ${brl(total)} entre ${pessoas.length} pessoas: ${brl(Math.floor(total / pessoas.length))} para cada um.</p>`;
-    html += '<table><thead><tr><th>Pessoa</th><th class="n">Pagou</th><th class="n">Saldo</th></tr></thead><tbody>';
+    let det = '<table><caption>Total ' + brl(total) + ' entre ' + pessoas.length + ' pessoas</caption><thead><tr><th scope="col">Pessoa</th><th scope="col" class="n">Pagou</th><th scope="col" class="n">Parte</th><th scope="col" class="n">Saldo</th></tr></thead><tbody>';
     for (const p of pessoas) {
-      const s = p.saldo > 0 ? `recebe ${brl(p.saldo)}` : p.saldo < 0 ? `deve ${brl(-p.saldo)}` : 'quite';
-      html += `<tr><td>${esc(p.nome)}</td><td class="n">${brl(p.pago)}</td><td class="n">${s}</td></tr>`;
+      const s = p.saldo > 0 ? `recebe ${brl(p.saldo)}` : p.saldo < 0 ? `paga ${brl(-p.saldo)}` : 'quite';
+      det += `<tr><td>${esc(p.nome)}</td><td class="n">${brl(p.pago)}</td><td class="n">${brl(p.cota)}</td><td class="n">${s}</td></tr>`;
     }
-    html += '</tbody></table>';
-    out.innerHTML = html;
+    det += '</tbody></table>';
+    corpo.innerHTML = html;
+    $('res-detalhe').innerHTML = det;
+    $('acoes').hidden = false;
   } catch (e) {
-    out.innerHTML = `<p class="erro">${esc(e.message)}</p>`;
+    ultimo = null;
+    $('acoes').hidden = true;
+    corpo.innerHTML = `<p class="erro">${esc(e.message)}</p>`;
   }
 }
 
-document.getElementById('calc').addEventListener('click', calcula);
-document.getElementById('txt').addEventListener('keydown', e => {
-  if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) calcula();
+async function copia(texto) {
+  try { await navigator.clipboard.writeText(texto); return true; }
+  catch {
+    const ta = document.createElement('textarea');
+    ta.value = texto; ta.setAttribute('readonly', ''); ta.style.position = 'fixed'; ta.style.opacity = '0';
+    document.body.appendChild(ta); ta.select();
+    const ok = document.execCommand('copy');
+    ta.remove();
+    return ok;
+  }
+}
+
+$('compartilhar').addEventListener('click', async () => {
+  if (!ultimo) return;
+  const texto = textoCompartilhar();
+  if (navigator.share) {
+    try { await navigator.share({ text: texto }); return; }
+    catch (e) { if (e.name === 'AbortError') return; }
+  }
+  $('aviso').textContent = (await copia(texto)) ? 'Resultado copiado. Cole na conversa do grupo.' : 'Não consegui copiar. Selecione o texto e copie à mão.';
 });
-calcula();
+
+$('copiar-link').addEventListener('click', async () => {
+  $('aviso').textContent = (await copia(linkAtual())) ? 'Link copiado.' : 'Não consegui copiar o link.';
+});
+
+$('exemplo').addEventListener('click', () => {
+  $('txt').value = 'Ana pagou 120 no mercado\nBia 45,50 de bebida\nsomos 5';
+  calcula();
+  $('txt').focus();
+});
+
+let timer;
+$('txt').addEventListener('input', () => { clearTimeout(timer); timer = setTimeout(calcula, 150); });
+
+function carregaDoLink() {
+  const m = location.hash.match(/^#t=(.*)$/s);
+  if (m) {
+    try { $('txt').value = decodeURIComponent(m[1]); } catch { $('txt').value = ''; }
+  }
+  calcula();
+}
+window.addEventListener('hashchange', carregaDoLink);
+carregaDoLink();
 </script>
 </body>
 </html>
